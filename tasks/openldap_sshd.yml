@@ -1,4 +1,21 @@
 ---
+- name: openldap-sshd | Remove Match block from sshd_config
+  tags:
+    - openldap-sshd
+  ansible.builtin.blockinfile:
+    dest: /etc/ssh/sshd_config
+    state: absent
+    block: |
+      # BEGIN ANSIBLE MANAGED BLOCK
+      Match user virsh
+          X11Forwarding no
+          AllowTcpForwarding no
+          PermitTTY no
+          ForceCommand nc -q 0 -U /var/run/libvirt/libvirt-sock
+      # END ANSIBLE MANAGED BLOCK
+    validate: "/usr/sbin/sshd -t -f %s"
+  notify: Restart SSHD
+
 - name: Update SSH Server configuration
   tags:
     - openldap-sshd
@@ -7,7 +24,7 @@
     state: present
     regexp: ^(?:#)?{{ item.option }}\s.*$
     line: "{{ item.option }} {{ item.value }}"
-    validate: '/usr/sbin/sshd -t -f %s'
+    validate: "/usr/sbin/sshd -t -f %s"
   loop:
     - option: AuthorizedKeysCommand
       value: "{{ openldap_ldap_pubkey_wrapper }}"
@@ -16,4 +33,3 @@
     - option: UsePAM
       value: "yes"
   notify: Restart SSHD
-
